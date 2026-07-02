@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.envsupervision.mapper.StatisticsMapper">
+
+    <!-- 统计各城市反馈数量 -->
+    <select id="countByCity" resultType="com.neusoft.envsupervision.entity.StatisticsResult">
+        SELECT c.city_name AS name, COUNT(f.af_id) AS value
+        FROM aqi_feedback f
+        LEFT JOIN grid_city c ON f.city_id = c.city_id
+        <where>
+            <if test="provinceId != null"> AND f.province_id = #{provinceId} </if>
+        </where>
+        GROUP BY f.city_id
+        ORDER BY value DESC
+    </select>
+
+    <!-- 统计各预估等级的反馈数量 -->
+    <select id="countByEstimatedGrade" resultType="com.neusoft.envsupervision.entity.StatisticsResult">
+        SELECT a.chinese_explain AS name, COUNT(f.af_id) AS value
+        FROM aqi_feedback f
+        LEFT JOIN aqi a ON f.estimated_grade = a.aqi_id
+        <where>
+            <if test="provinceId != null"> AND f.province_id = #{provinceId} </if>
+        </where>
+        GROUP BY f.estimated_grade
+        ORDER BY value DESC
+    </select>
+
+    <!-- 统计各状态的反馈数量 -->
+    <select id="countByState" resultType="com.neusoft.envsupervision.entity.StatisticsResult">
+        SELECT
+            CASE WHEN f.state = 0 THEN '待处理'
+                 WHEN f.state = 1 THEN '处理中'
+                 WHEN f.state = 2 THEN '已处理'
+                 ELSE '其他' END AS name,
+            COUNT(f.af_id) AS value
+        FROM aqi_feedback f
+        <where>
+            <if test="provinceId != null"> AND f.province_id = #{provinceId} </if>
+        </where>
+        GROUP BY f.state
+        ORDER BY value DESC
+    </select>
+
+    <!-- 统计每日反馈数量 -->
+    <select id="countByDate" resultType="com.neusoft.envsupervision.entity.StatisticsResult">
+        SELECT f.af_date AS name, COUNT(f.af_id) AS value
+        FROM aqi_feedback f
+        <where>
+            <if test="provinceId != null"> AND f.province_id = #{provinceId} </if>
+        </where>
+        GROUP BY f.af_date
+        ORDER BY f.af_date ASC
+    </select>
+
+    <!-- 统计各省份反馈数量 -->
+    <select id="countByProvince" resultType="com.neusoft.envsupervision.entity.StatisticsResult">
+        SELECT p.province_name AS name, COUNT(f.af_id) AS value
+        FROM aqi_feedback f
+        LEFT JOIN grid_province p ON f.province_id = p.province_id
+        GROUP BY f.province_id
+        ORDER BY value DESC
+    </select>
+
+    <!-- 统计各城市的网格员数量 -->
+    <select id="countMemberByCity" resultType="com.neusoft.envsupervision.entity.StatisticsResult">
+        SELECT c.city_name AS name, COUNT(m.member_id) AS value
+        FROM grid_member m
+        LEFT JOIN grid_city c ON m.city_id = c.city_id
+        <where>
+            <if test="provinceId != null"> AND m.province_id = #{provinceId} </if>
+        </where>
+        GROUP BY m.city_id
+        ORDER BY value DESC
+    </select>
+
+    <!-- 统计各省份的网格员数量 -->
+    <select id="countMemberByProvince" resultType="com.neusoft.envsupervision.entity.StatisticsResult">
+        SELECT p.province_name AS name, COUNT(m.member_id) AS value
+        FROM grid_member m
+        LEFT JOIN grid_province p ON m.province_id = p.province_id
+        GROUP BY m.province_id
+        ORDER BY value DESC
+    </select>
+
+    <!-- 获取反馈总数 -->
+    <select id="totalFeedback" resultType="int">
+        SELECT COUNT(*) FROM aqi_feedback
+    </select>
+
+    <!-- 获取网格员总数 -->
+    <select id="totalMember" resultType="int">
+        SELECT COUNT(*) FROM grid_member
+    </select>
+
+</mapper>

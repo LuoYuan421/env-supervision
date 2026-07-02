@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.neusoft.envsupervision.mapper.AqiFeedbackMapper">
+
+    <select id="listAqiFeedbackByTelId" resultType="com.neusoft.envsupervision.entity.AqiFeedback">
+        SELECT * FROM aqi_feedback
+        WHERE tel_id = #{telId}
+        ORDER BY af_id DESC
+    </select>
+
+    <select id="getAqiFeedbackCount" resultType="int">
+        SELECT COUNT(*) FROM aqi_feedback
+        <where>
+            <if test="provinceId != null"> AND province_id = #{provinceId} </if>
+            <if test="cityId != null"> AND city_id = #{cityId} </if>
+            <if test="estimatedGrade != null"> AND estimated_grade = #{estimatedGrade} </if>
+            <if test="afDate != null and afDate != ''"> AND af_date = #{afDate} </if>
+            <if test="state != null"> AND state = #{state} </if>
+        </where>
+    </select>
+
+    <select id="listAqiFeedbackPage" resultType="com.neusoft.envsupervision.entity.AqiFeedback">
+        SELECT * FROM aqi_feedback
+        <where>
+            <if test="provinceId != null"> AND province_id = #{provinceId} </if>
+            <if test="cityId != null"> AND city_id = #{cityId} </if>
+            <if test="estimatedGrade != null"> AND estimated_grade = #{estimatedGrade} </if>
+            <if test="afDate != null and afDate != ''"> AND af_date = #{afDate} </if>
+            <if test="state != null"> AND state = #{state} </if>
+        </where>
+        ORDER BY af_id DESC
+        LIMIT #{beginNum}, #{maxPageNum}
+    </select>
+
+    <select id="getAqiFeedbackById" resultType="com.neusoft.envsupervision.entity.AqiFeedback">
+        SELECT * FROM aqi_feedback WHERE af_id = #{afId}
+    </select>
+
+    <!-- 获取反馈详情（含关联数据） -->
+    <select id="getAqiFeedbackDetailById" resultType="java.util.LinkedHashMap">
+        SELECT
+            f.*,
+            s.id AS `_supervisor_id`, s.name AS `_supervisor_name`, s.phone AS `_supervisor_phone`,
+            p.province_name AS `_province_name`,
+            c.city_name AS `_city_name`,
+            a.chinese_explain AS `_aqi_chinese`, a.aqi_explain AS `_aqi_english`,
+            m.member_id AS `_member_id`, m.name AS `_member_name`, m.phone AS `_member_phone`
+        FROM aqi_feedback f
+        LEFT JOIN supervisor s ON f.tel_id = s.phone
+        LEFT JOIN grid_province p ON f.province_id = p.province_id
+        LEFT JOIN grid_city c ON f.city_id = c.city_id
+        LEFT JOIN aqi a ON f.estimated_grade = a.aqi_id
+        LEFT JOIN grid_member m ON f.member_id = m.member_id
+        WHERE f.af_id = #{afId}
+    </select>
+
+    <!-- 指派网格员：更新状态和 memberId -->
+    <update id="assignMember">
+        UPDATE aqi_feedback
+        SET member_id = #{memberId}, state = #{state}
+        WHERE af_id = #{afId}
+    </update>
+
+    <!-- 更新实测数据 -->
+    <update id="updateActualData">
+        UPDATE aqi_feedback
+        SET actual_so2 = #{actualSo2},
+            actual_co = #{actualCo},
+            actual_spm = #{actualSpm},
+            actual_grade = #{actualGrade},
+            state = #{state}
+        WHERE af_id = #{afId}
+    </update>
+
+    <!-- 根据网格员ID查询待处理反馈 -->
+    <select id="listByMemberId" resultType="com.neusoft.envsupervision.entity.AqiFeedback">
+        SELECT * FROM aqi_feedback
+        WHERE member_id = #{memberId}
+        ORDER BY af_id DESC
+    </select>
+
+</mapper>
